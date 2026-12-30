@@ -1,5 +1,7 @@
 package com.heeyeon.workrequest.request;
 
+import com.heeyeon.workrequest.common.ConflictException;
+import com.heeyeon.workrequest.common.ForbiddenException;
 import com.heeyeon.workrequest.common.ResourceNotFoundException;
 import com.heeyeon.workrequest.user.Role;
 import com.heeyeon.workrequest.user.User;
@@ -72,5 +74,44 @@ public class WorkRequestService {
         Long requesterId = (user.getRole() == Role.REQUESTER) ? user.getId() : null;
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
         return workRequestRepository.search(requesterId, normalizedKeyword, status, pageable);
+    }/**
+     * ステータスを変更し、履歴を残す。
+     * 対応者は処理開始・完了・却下、依頼者は受付中の取り消しのみ可能。
+     */
+    @Transactional
+    public WorkRequest changeStatus(Long userId, Long requestId, RequestStatus toStatus, String reason) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(message("error.user.not-found", userId)));
+        WorkRequest request = get(requestId);
+        RequestStatus fromStatus = request.getStatus();
+
+        boolean allowedTransition = switch (fromStatus) {
+            case REQUESTED -> toStatus == RequestStatus.IN_PROGRESS || toStatus == RequestStatus.CANCELED;
+            case IN_PROGRESS -> toStatus == RequestStatus.COMPLETED || toStatus == RequestStatus.REJECTED;
+            default -> false;
+        };
+        if (!allowedTransition) {
+            throw new ConflictException(message("error.status.transition", fromStatus, toStatus));
+        }
+
+        if (toStatus == RequestStatus.CANCELED) {
+            // 取り消しは依頼者本人のみ
+            if (!request.getRequester().getId().equals(user.getId())) {
+                throw new ForbiddenException(message("error.status.cancel-forbidden"));
+            }
+        } else {
+            // 処理開始・完了・却下は対応者のみ
+            if (user.getRole() != Role.HANDLER) {
+                throw new ForbiddenException(message("error.status.handler-only"));
+            }
+        }
+
+        if (toStatus == RequestStatus.REJECTED && (reason == null || reason.isBlank())) {
+            throw new ConflictException(message("error.status.reject-reason-required"));
+        }
+
+        request.changeStatus(toStatus);
+        historyRepository.save(new RequestStatusHistory(request, user, fromStatus, toStatus, reason));
+        return request;
     }
 }

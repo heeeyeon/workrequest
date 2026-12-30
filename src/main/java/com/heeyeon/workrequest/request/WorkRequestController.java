@@ -44,4 +44,13 @@ public class WorkRequestController {
         return PageResponse.from(service.list(userId, keyword, status, pageable)
                 .map(WorkRequestResponse::from));
     }
+    // TODO: ログイン実装時にX-User-Idヘッダーをセッションのユーザーに置き換える
+    @PatchMapping("/{id}/status")
+    public WorkRequestResponse changeStatus(
+            @RequestHeader("X-User-Id") Long userId,
+            @PathVariable Long id,
+            @Valid @RequestBody ChangeStatusRequest body) {
+        return WorkRequestResponse.from(
+                service.changeStatus(userId, id, body.status(), body.reason()));
+    }
 }
