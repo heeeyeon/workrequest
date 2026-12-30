@@ -1,6 +1,9 @@
 package com.heeyeon.workrequest.request;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,5 +32,16 @@ public class WorkRequestController {
     @GetMapping("/{id}")
     public WorkRequestResponse get(@PathVariable Long id) {
         return WorkRequestResponse.from(service.get(id));
+    }
+
+    // TODO: ログイン実装時にX-User-Idヘッダーをセッションのユーザーに置き換える
+    @GetMapping
+    public PageResponse<WorkRequestResponse> list(
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) RequestStatus status,
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return PageResponse.from(service.list(userId, keyword, status, pageable)
+                .map(WorkRequestResponse::from));
     }
 }

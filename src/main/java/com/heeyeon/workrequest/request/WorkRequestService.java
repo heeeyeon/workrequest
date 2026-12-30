@@ -1,7 +1,10 @@
 package com.heeyeon.workrequest.request;
 
+import com.heeyeon.workrequest.user.Role;
 import com.heeyeon.workrequest.user.User;
 import com.heeyeon.workrequest.user.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +39,7 @@ public class WorkRequestService {
                 request, requester, null, RequestStatus.REQUESTED, null));
         return request;
     }
+
     /**
      * 依頼を1件取得する。
      */
@@ -43,5 +47,17 @@ public class WorkRequestService {
     public WorkRequest get(Long id) {
         return workRequestRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("依頼が見つかりません: " + id));
+    }
+
+    /**
+     * 依頼一覧を取得する。依頼者は自分の依頼のみ、対応者は全件を対象にする。
+     */
+    @Transactional(readOnly = true)
+    public Page<WorkRequest> list(Long userId, String keyword, RequestStatus status, Pageable pageable) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("ユーザーが見つかりません: " + userId));
+        Long requesterId = (user.getRole() == Role.REQUESTER) ? user.getId() : null;
+        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        return workRequestRepository.search(requesterId, normalizedKeyword, status, pageable);
     }
 }
