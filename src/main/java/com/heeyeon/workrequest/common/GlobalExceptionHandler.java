@@ -8,11 +8,27 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Map;
 
+import org.springframework.context.MessageSource;
+
+import java.util.Locale;
+
 /**
  * 例外をエラー応答に変換する。
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private final MessageSource messageSource;
+
+    public GlobalExceptionHandler(MessageSource messageSource) {
+        this.messageSource = messageSource;
+    }
+
+    /**
+     * メッセージキーから日本語メッセージを取得する。
+     */
+    private String message(String key, Object... args) {
+        return messageSource.getMessage(key, args, Locale.JAPANESE);
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
@@ -38,7 +54,7 @@ public class GlobalExceptionHandler {
         String message = e.getBindingResult().getFieldErrors().stream()
                 .findFirst()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                .orElse("入力値が不正です");
+                .orElse(message("validation.invalid"));
         return Map.of("message", message);
     }
 }
