@@ -25,4 +25,9 @@ public class WorkRequestController {
             @Valid @RequestBody CreateWorkRequestRequest body) {
         return WorkRequestResponse.from(service.create(userId, body.title(), body.content()));
     }
+
+    @GetMapping("/{id}")
+    public WorkRequestResponse get(@PathVariable Long id) {
+        return WorkRequestResponse.from(service.get(id));
+    }
 }

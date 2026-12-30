@@ -36,4 +36,12 @@ public class WorkRequestService {
                 request, requester, null, RequestStatus.REQUESTED, null));
         return request;
     }
+    /**
+     * 依頼を1件取得する。
+     */
+    @Transactional(readOnly = true)
+    public WorkRequest get(Long id) {
+        return workRequestRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("依頼が見つかりません: " + id));
+    }
 }
