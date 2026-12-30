@@ -1,5 +1,6 @@
 package com.heeyeon.workrequest.request;
 
+import com.heeyeon.workrequest.common.ResourceNotFoundException;
 import com.heeyeon.workrequest.user.Role;
 import com.heeyeon.workrequest.user.User;
 import com.heeyeon.workrequest.user.UserRepository;
@@ -32,7 +33,7 @@ public class WorkRequestService {
     @Transactional
     public WorkRequest create(Long requesterId, String title, String content) {
         User requester = userRepository.findById(requesterId)
-                .orElseThrow(() -> new IllegalArgumentException("ユーザーが見つかりません:" + requesterId));
+                .orElseThrow(() -> new ResourceNotFoundException("ユーザーが見つかりません:" + requesterId));
         WorkRequest request = workRequestRepository.save(new WorkRequest(requester, title, content));
         // 登録時点の履歴。変更前ステータスはないためnull
         historyRepository.save(new RequestStatusHistory(
@@ -46,7 +47,7 @@ public class WorkRequestService {
     @Transactional(readOnly = true)
     public WorkRequest get(Long id) {
         return workRequestRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("依頼が見つかりません: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("依頼が見つかりません: " + id));
     }
 
     /**
@@ -55,7 +56,7 @@ public class WorkRequestService {
     @Transactional(readOnly = true)
     public Page<WorkRequest> list(Long userId, String keyword, RequestStatus status, Pageable pageable) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("ユーザーが見つかりません: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("ユーザーが見つかりません: " + userId));
         Long requesterId = (user.getRole() == Role.REQUESTER) ? user.getId() : null;
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
         return workRequestRepository.search(requesterId, normalizedKeyword, status, pageable);
