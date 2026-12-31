@@ -1,7 +1,9 @@
 package com.heeyeon.workrequest.request;
 
+import com.heeyeon.workrequest.auth.AuthController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -25,13 +27,13 @@ public class WorkRequestController {
         this.service = service;
     }
 
-    // TODO: ログイン実装時にX-User-Idヘッダーをセッションのユーザーに置き換える
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "依頼を登録する")
     public WorkRequestResponse create(
-            @RequestHeader("X-User-Id") Long userId,
+            HttpSession session,
             @Valid @RequestBody CreateWorkRequestRequest body) {
+        Long userId = (Long) session.getAttribute(AuthController.SESSION_USER_ID);
         return WorkRequestResponse.from(service.create(userId, body.title(), body.content()));
     }
 
@@ -41,33 +43,33 @@ public class WorkRequestController {
         return WorkRequestResponse.from(service.get(id));
     }
 
-    // TODO: ログイン実装時にX-User-Idヘッダーをセッションのユーザーに置き換える
     @GetMapping
     @Operation(summary = "依頼一覧を取得する")
     public PageResponse<WorkRequestResponse> list(
-            @RequestHeader("X-User-Id") Long userId,
+            HttpSession session,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) RequestStatus status,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        Long userId = (Long) session.getAttribute(AuthController.SESSION_USER_ID);
         return PageResponse.from(service.list(userId, keyword, status, pageable)
                 .map(WorkRequestResponse::from));
     }
-    // TODO: ログイン実装時にX-User-Idヘッダーをセッションのユーザーに置き換える
     @PatchMapping("/{id}/status")
     @Operation(summary = "ステータスを変更する")
     public WorkRequestResponse changeStatus(
-            @RequestHeader("X-User-Id") Long userId,
+            HttpSession session,
             @PathVariable Long id,
             @Valid @RequestBody ChangeStatusRequest body) {
+        Long userId = (Long) session.getAttribute(AuthController.SESSION_USER_ID);
         return WorkRequestResponse.from(
                 service.changeStatus(userId, id, body.status(), body.reason()));
     }
-    // TODO: ログイン実装時にX-User-Idヘッダーをセッションのユーザーに置き換える
     @GetMapping("/{id}/histories")
     @Operation(summary = "ステータス変更履歴を取得する")
     public List<RequestStatusHistoryResponse> histories(
-            @RequestHeader("X-User-Id") Long userId,
+            HttpSession session,
             @PathVariable Long id) {
+        Long userId = (Long) session.getAttribute(AuthController.SESSION_USER_ID);
         return service.histories(userId, id);
     }
 }

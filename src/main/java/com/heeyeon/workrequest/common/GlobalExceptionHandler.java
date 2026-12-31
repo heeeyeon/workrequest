@@ -57,4 +57,9 @@ public class GlobalExceptionHandler {
                 .orElse(message("validation.invalid"));
         return Map.of("message", message);
     }
+    @ExceptionHandler(UnauthorizedException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public Map<String, String> handleUnauthorized(UnauthorizedException e) {
+        return Map.of("message", e.getMessage());
+    }
 }

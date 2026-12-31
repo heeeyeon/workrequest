@@ -1,6 +1,7 @@
 package com.heeyeon.workrequest.user;
 
 import jakarta.persistence.*;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "users")
@@ -38,4 +39,9 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public String getName() { return name; }
     public Role getRole() { return role; }
+
+    public void updateProfile(String name, String passwordHash) {
+        this.name = name;
+        this.passwordHash = passwordHash;
+    }
 }
