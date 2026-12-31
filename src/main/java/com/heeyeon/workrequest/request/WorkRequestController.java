@@ -1,5 +1,7 @@
 package com.heeyeon.workrequest.request;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -14,6 +16,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/requests")
+@Tag(name = "依頼", description = "依頼の登録・取得・ステータス変更")
 public class WorkRequestController {
 
     private final WorkRequestService service;
@@ -25,6 +28,7 @@ public class WorkRequestController {
     // TODO: ログイン実装時にX-User-Idヘッダーをセッションのユーザーに置き換える
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "依頼を登録する")
     public WorkRequestResponse create(
             @RequestHeader("X-User-Id") Long userId,
             @Valid @RequestBody CreateWorkRequestRequest body) {
@@ -32,12 +36,14 @@ public class WorkRequestController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "依頼の詳細を取得する")
     public WorkRequestResponse get(@PathVariable Long id) {
         return WorkRequestResponse.from(service.get(id));
     }
 
     // TODO: ログイン実装時にX-User-Idヘッダーをセッションのユーザーに置き換える
     @GetMapping
+    @Operation(summary = "依頼一覧を取得する")
     public PageResponse<WorkRequestResponse> list(
             @RequestHeader("X-User-Id") Long userId,
             @RequestParam(required = false) String keyword,
@@ -48,6 +54,7 @@ public class WorkRequestController {
     }
     // TODO: ログイン実装時にX-User-Idヘッダーをセッションのユーザーに置き換える
     @PatchMapping("/{id}/status")
+    @Operation(summary = "ステータスを変更する")
     public WorkRequestResponse changeStatus(
             @RequestHeader("X-User-Id") Long userId,
             @PathVariable Long id,
@@ -57,6 +64,7 @@ public class WorkRequestController {
     }
     // TODO: ログイン実装時にX-User-Idヘッダーをセッションのユーザーに置き換える
     @GetMapping("/{id}/histories")
+    @Operation(summary = "ステータス変更履歴を取得する")
     public List<RequestStatusHistoryResponse> histories(
             @RequestHeader("X-User-Id") Long userId,
             @PathVariable Long id) {
