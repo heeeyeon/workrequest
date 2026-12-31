@@ -7,6 +7,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * 依頼API。
  */
@@ -52,5 +54,12 @@ public class WorkRequestController {
             @Valid @RequestBody ChangeStatusRequest body) {
         return WorkRequestResponse.from(
                 service.changeStatus(userId, id, body.status(), body.reason()));
+    }
+    // TODO: ログイン実装時にX-User-Idヘッダーをセッションのユーザーに置き換える
+    @GetMapping("/{id}/histories")
+    public List<RequestStatusHistoryResponse> histories(
+            @RequestHeader("X-User-Id") Long userId,
+            @PathVariable Long id) {
+        return service.histories(userId, id);
     }
 }

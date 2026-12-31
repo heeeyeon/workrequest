@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -113,5 +114,22 @@ public class WorkRequestService {
         request.changeStatus(toStatus);
         historyRepository.save(new RequestStatusHistory(request, user, fromStatus, toStatus, reason));
         return request;
+    }
+    /**
+     * ステータス変更履歴を古い順に取得する。
+     * 依頼者は自分の依頼のみ、対応者は全件を対象にする。
+     */
+    @Transactional(readOnly = true)
+    public List<RequestStatusHistoryResponse> histories(Long userId, Long requestId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(message("error.user.not-found", userId)));
+        WorkRequest request = get(requestId);
+        if (user.getRole() == Role.REQUESTER && !request.getRequester().getId().equals(user.getId())) {
+            throw new ForbiddenException(message("error.request.forbidden"));
+        }
+        // DTOへの変換はトランザクション内で行う（遅延ロード対策）
+        return historyRepository.findByRequestIdOrderByChangedAtAsc(requestId).stream()
+                .map(RequestStatusHistoryResponse::from)
+                .toList();
     }
 }
