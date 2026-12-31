@@ -37,10 +37,11 @@ public class WorkRequestController {
         return WorkRequestResponse.from(service.create(userId, body.title(), body.content()));
     }
 
-    @GetMapping("/{id}")
     @Operation(summary = "依頼の詳細を取得する")
-    public WorkRequestResponse get(@PathVariable Long id) {
-        return WorkRequestResponse.from(service.get(id));
+    @GetMapping("/{id}")
+    public WorkRequestResponse get(HttpSession session, @PathVariable Long id) {
+        Long userId = (Long) session.getAttribute(AuthController.SESSION_USER_ID);
+        return WorkRequestResponse.from(service.get(userId, id));
     }
 
     @GetMapping

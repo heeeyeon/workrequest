@@ -9,6 +9,5 @@ import jakarta.validation.constraints.Size;
 public record CreateWorkRequestRequest(
         @NotBlank(message = "{validation.title.required}")
         @Size(max = 100, message = "{validation.title.size}") String title,
-        @NotBlank(message = "{validation.content.required}") String content
-) {
+        @Size(max = 10000, message = "{validation.content.size}") String content) {
 }

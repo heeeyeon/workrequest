@@ -49,6 +49,9 @@ public class WorkRequestService {
     public WorkRequest create(Long requesterId, String title, String content) {
         User requester = userRepository.findById(requesterId)
                 .orElseThrow(() -> new ResourceNotFoundException(message("error.user.not-found", requesterId)));
+        if (requester.getRole() != Role.REQUESTER) {
+            throw new ForbiddenException(message("error.request.create-forbidden"));
+        }
         WorkRequest request = workRequestRepository.save(new WorkRequest(requester, title, content));
         // 登録時点の履歴。変更前ステータスはないためnull
         historyRepository.save(new RequestStatusHistory(
@@ -60,9 +63,15 @@ public class WorkRequestService {
      * 依頼を1件取得する。
      */
     @Transactional(readOnly = true)
-    public WorkRequest get(Long id) {
-        return workRequestRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(message("error.request.not-found", id)));
+    public WorkRequest get(Long userId, Long requestId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(message("error.user.not-found", userId)));
+        WorkRequest request = workRequestRepository.findById(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException(message("error.request.not-found", requestId)));
+        if (user.getRole() == Role.REQUESTER && !request.getRequester().getId().equals(user.getId())) {
+            throw new ForbiddenException(message("error.request.forbidden"));
+        }
+        return request;
     }
 
     /**
@@ -83,7 +92,7 @@ public class WorkRequestService {
     public WorkRequest changeStatus(Long userId, Long requestId, RequestStatus toStatus, String reason) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(message("error.user.not-found", userId)));
-        WorkRequest request = get(requestId);
+        WorkRequest request = get(userId, requestId);
         RequestStatus fromStatus = request.getStatus();
 
         boolean allowedTransition = switch (fromStatus) {
@@ -123,7 +132,7 @@ public class WorkRequestService {
     public List<RequestStatusHistoryResponse> histories(Long userId, Long requestId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(message("error.user.not-found", userId)));
-        WorkRequest request = get(requestId);
+        WorkRequest request = get(userId, requestId);
         if (user.getRole() == Role.REQUESTER && !request.getRequester().getId().equals(user.getId())) {
             throw new ForbiddenException(message("error.request.forbidden"));
         }

@@ -27,6 +27,10 @@ public class WorkRequest {
     @Column(nullable = false, length = 20)
     private RequestStatus status;
 
+    // 楽観ロック用のバージョン。競合時は409を返す
+    @Version
+    private Long version;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
