@@ -24,7 +24,7 @@ class MessageBundleTest {
 
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Pattern KEY_PATTERN =
-            Pattern.compile("[\"{]((?:error|validation)\\.[a-z.-]+)[\"}]");
+            Pattern.compile("[\"{]((?:error|validation)\\.[a-z0-9.-]+)[\"}]");
 
     @Test
     @DisplayName("messages.propertiesとmessages_ja.propertiesのキーが一致する")
